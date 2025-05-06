@@ -111,9 +111,8 @@ type NavConfigType = {
 };
 
 // export const navConfig: (DD.Nav | DD.Link)[] =
-export const navConfig: NavConfigType =
-  {
-    en: [
+export const navConfig: NavConfigType = {
+  en: [
     {
       name: 'About',
       url: '/about',
@@ -123,13 +122,13 @@ export const navConfig: NavConfigType =
       links: [
         {
           name: 'first',
-          url: '/first-page'
+          url: '/first-page',
         },
         {
           name: 'test',
-          url: '/test-page'
-        }
-      ]
+          url: '/test-page',
+        },
+      ],
     },
     {
       name: 'See Docs 📄',
@@ -151,10 +150,9 @@ export const navConfig: NavConfigType =
       name: '查看文件 📄',
       url: 'https://docs-svelte-qwer.vercel.app/',
       rel: 'external',
-    }
-  ]
-}
-;
+    },
+  ],
+};
 
 type MobileNavConfigType = {
   [key: string]: DD.Nav;
@@ -192,7 +190,7 @@ export const mobilenavConfig: MobileNavConfigType = {
         name: '查看文件 📄',
         url: 'https://docs-svelte-qwer.vercel.app/',
         rel: 'external',
-      }
+      },
     ],
-  }
+  },
 };
