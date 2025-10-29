@@ -15,6 +15,25 @@
       } else {
         document.body.classList.add('light');
       }
+
+      // Listen for service worker version updates
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data.type === 'VERSION_UPDATE') {
+            console.log('New version available:', event.data.version);
+            
+            // Smart reload: only if page is visible and not in middle of user action
+            if (document.visibilityState === 'visible') {
+              // Wait a bit to avoid interrupting user actions
+              setTimeout(() => {
+                console.log('Reloading to get latest version...');
+                window.location.reload();
+              }, 2000);
+            }
+            // If tab is hidden, it will reload naturally on next visit
+          }
+        });
+      }
     </script>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
