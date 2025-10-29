@@ -21,28 +21,20 @@ worker.addEventListener('install', (event) => {
 worker.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
+      // Delete old caches that don't match current version
+      // This is efficient - only changed assets will be re-downloaded
+      // due to SvelteKit's content-based file naming
       for (const key of keys) {
-        if (key !== FILES) await caches.delete(key);
+        if (key !== FILES && key.startsWith('cache')) {
+          await caches.delete(key);
+        }
       }
 
+      // Take control of all pages immediately
       worker.clients.claim();
     }),
   );
 });
-
-async function fetchAndCache(request: Request) {
-  const cache = await caches.open(`offline${version}`);
-
-  try {
-    const response = await fetch(request);
-    cache.put(request, response.clone());
-    return response;
-  } catch (err) {
-    const response = await cache.match(request);
-    if (response) return response;
-    throw err;
-  }
-}
 
 worker.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || event.request.headers.has('range')) return;
@@ -56,8 +48,28 @@ worker.addEventListener('fetch', (event) => {
   if (isHttp && !isDevServerRequest && !skipBecauseUncached) {
     event.respondWith(
       (async () => {
-        const cachedAsset = isStaticAsset && (await caches.match(event.request));
-        return cachedAsset || fetchAndCache(event.request);
+        // Stale-While-Revalidate strategy
+        // Serve from cache immediately (fast), then update cache in background
+        const cachedResponse = await caches.match(event.request);
+        
+        const fetchPromise = fetch(event.request)
+          .then(async (response) => {
+            // Update cache in background if response is successful
+            if (response.ok) {
+              const cache = await caches.open(isStaticAsset ? FILES : `offline${version}`);
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => {
+            // If network fails and we have cache, that's fine (already returned)
+            // If no cache, this will propagate the error
+            if (cachedResponse) return cachedResponse;
+            throw new Error('No network and no cache available');
+          });
+        
+        // Return cached response immediately if available, otherwise wait for network
+        return cachedResponse || fetchPromise;
       })(),
     );
   }

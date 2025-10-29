@@ -4,6 +4,18 @@ import adapterVercel from '@sveltejs/adapter-vercel';
 import adapterNetlify from '@sveltejs/adapter-netlify';
 import adapterCloudflare from '@sveltejs/adapter-cloudflare';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { execSync } from 'child_process';
+
+// Get git commit hash for cache busting - changes only when code changes
+function getVersion() {
+  try {
+    // Use full hash for better uniqueness (short hash can have collisions)
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch (e) {
+    // Fallback to timestamp if git is not available
+    return Date.now().toString();
+  }
+}
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -11,6 +23,11 @@ const config = {
   kit: {
     adapter: getAdapter(),
     csp: { mode: 'auto' },
+    version: {
+      // Version based on git commit hash - only changes when you commit changes
+      name: getVersion(),
+      pollInterval: 60000 // Check for updates every 60 seconds
+    },
     alias: {
       $QWER: './QWER',
       $lib: './src/lib',
@@ -22,14 +39,6 @@ const config = {
       $static: './static',
       $i18n: './src/i18n',
     },
-    prerender: {
-      entries: ['/en', '/ja', '/zh', '/zh-Hans', '/zh-Hant',
-        '/example',
-        '/hello-QWER',
-        '/quick-start',
-        '/versions.json'
-      ]
-    }
   },
 };
 
